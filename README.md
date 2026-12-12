@@ -12,7 +12,7 @@
 | Node.js и npm | 24.24.0 и 10.9.9 |
 | Expo SDK и React Native | SDK 58 (пакет Expo 58.1.3) и React Native 0.88.2 |
 | Android Emulator | 37.3.10, профиль Medium Phone, Android 17 / API 37, x86_64 |
-| Expo Go на Android | 58.0.6 |
+| Expo Go на Android/Ios | 58.0.6 |
 | Браузер | Chrome 158.0.8127.108 |
 
 Android используется для сдачи и демонстрации. Основной сценарий веб-версии проверен в Chrome. Для iOS подтверждён тот же сценарий установки и работы, что и для Android.
