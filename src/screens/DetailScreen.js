@@ -1,4 +1,5 @@
 import Background from '../ui/Background';
+import RainAnimation from '../ui/RainAnimation';
 import { useCallback, useState } from 'react';
 import {
   Alert,
@@ -26,6 +27,7 @@ export default function DetailScreen({ route, navigation }) {
   const [plants, setPlants] = useState([]);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [rainTrigger, setRainTrigger] = useState(0);
 
   const reload = useCallback(async () => {
     try {
@@ -66,7 +68,7 @@ export default function DetailScreen({ route, navigation }) {
 
   async function onWater() {
     const next = water(plants, id, today());
-    await persist(next);
+    if (await persist(next)) setRainTrigger(prev => prev + 1);
   }
 
   function onDelete() {
@@ -172,6 +174,7 @@ export default function DetailScreen({ route, navigation }) {
           )}
         />
       )}
+      <RainAnimation trigger={rainTrigger} />
     </View>
   );
 }

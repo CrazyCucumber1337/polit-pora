@@ -18,12 +18,15 @@ import {
 import { loadPlants, savePlants } from '../storage';
 import { rescheduleAll } from '../notifications';
 
+import RainAnimation from '../ui/RainAnimation';
+
 export default function HomeScreen({ navigation }) {
   const [plants, setPlants] = useState([]);
   const [filter, setFilter] = useState('all');
   const [sort, setSort] = useState('urgency');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [rainTrigger, setRainTrigger] = useState(0);
 
   const reload = useCallback(async () => {
     try {
@@ -60,7 +63,7 @@ export default function HomeScreen({ navigation }) {
 
   async function onWater(id) {
     const next = water(plants, id, today());
-    await persist(next);
+    if (await persist(next)) setRainTrigger(prev => prev + 1);
   }
 
   const now = today();
@@ -115,7 +118,10 @@ export default function HomeScreen({ navigation }) {
                 <Pressable
                   style={[s.water, busy && s.disabled]}
                   disabled={busy}
-                  onPress={() => onWater(item.id)}
+                  onPress={(event) => {
+                    event.stopPropagation();
+                    onWater(item.id);
+                  }}
                   accessibilityRole="button"
                   accessibilityLabel={`Полил ${item.name}`}
                 >
@@ -135,6 +141,7 @@ export default function HomeScreen({ navigation }) {
       >
         <Text style={s.fabText}>＋ Добавить</Text>
       </Pressable>
+      <RainAnimation trigger={rainTrigger} />
     </View>
   );
 }
