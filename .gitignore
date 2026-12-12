@@ -2,3 +2,5 @@ node_modules/
 .expo/
 dist/
 .env*
+.idea/
+.DS_Store
