@@ -1,3 +1,4 @@
+import Background from '../ui/Background';
 import { useState } from 'react';
 import {
   Pressable,
@@ -49,6 +50,7 @@ export default function FormScreen({ route, navigation }) {
       style={s.screen}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
+      <Background />
       <Text style={s.label}>Название</Text>
       <TextInput
         style={s.input}
@@ -89,19 +91,21 @@ export default function FormScreen({ route, navigation }) {
 }
 
 const s = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#EDF3EE', padding: 20 },
-  label: { color: '#4D6256', fontSize: 14, marginBottom: 6, marginTop: 12 },
+  screen: { flex: 1, backgroundColor: '#FFF9F8', padding: 20 },
+  label: { color: '#62575E', fontSize: 14, fontWeight: '600', marginBottom: 8, marginTop: 16 },
   input: {
-    backgroundColor: '#fff',
-    color: '#17251D',
-    borderRadius: 8,
-    padding: 14,
+    backgroundColor: 'rgba(255,255,255,0.88)',
+    color: '#191919',
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: '#E9DCE0',
+    padding: 16,
     fontSize: 16,
   },
   error: { color: '#A32620', marginTop: 12 },
   save: {
-    backgroundColor: '#17452F',
-    borderRadius: 10,
+    backgroundColor: '#191919',
+    borderRadius: 28,
     paddingVertical: 15,
     alignItems: 'center',
     marginTop: 24,
