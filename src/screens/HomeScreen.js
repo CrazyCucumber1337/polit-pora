@@ -1,5 +1,5 @@
 import Background from '../ui/Background';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import {
   FlatList,
   Pressable,
@@ -16,8 +16,7 @@ import {
   water,
 } from '../plants';
 import { loadPlants, savePlants } from '../storage';
-import { requestNotificationPermissionOnce, rescheduleAll } from '../notifications';
-import useLocalDate from '../useLocalDate';
+import { rescheduleAll } from '../notifications';
 
 import RainAnimation from '../ui/RainAnimation';
 
@@ -28,15 +27,6 @@ export default function HomeScreen({ navigation }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [rainTrigger, setRainTrigger] = useState(0);
-  const now = useLocalDate();
-
-  useEffect(() => {
-    requestNotificationPermissionOnce()
-      .then(async (granted) => {
-        if (granted) await rescheduleAll(await loadPlants());
-      })
-      .catch(() => {});
-  }, []);
 
   const reload = useCallback(async () => {
     try {
@@ -76,6 +66,7 @@ export default function HomeScreen({ navigation }) {
     if (await persist(next)) setRainTrigger(prev => prev + 1);
   }
 
+  const now = today();
   const visible = filterAndSort(plants, filter, sort, now);
 
   return (
