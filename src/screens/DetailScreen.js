@@ -20,6 +20,7 @@ import {
 } from '../plants';
 import { loadPlants, savePlants } from '../storage';
 import { cancelForPlant, rescheduleAll } from '../notifications';
+import useLocalDate from '../useLocalDate';
 
 export default function DetailScreen({ route, navigation }) {
   const { id } = route.params;
@@ -28,6 +29,7 @@ export default function DetailScreen({ route, navigation }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [rainTrigger, setRainTrigger] = useState(0);
+  const now = useLocalDate();
 
   const reload = useCallback(async () => {
     try {
@@ -74,7 +76,7 @@ export default function DetailScreen({ route, navigation }) {
   function onDelete() {
     const doDelete = async () => {
       const next = removePlant(plants, id);
-      await persist(next);
+      if (!(await persist(next))) return;
       await cancelForPlant(id);
       navigation.goBack();
     };
@@ -111,7 +113,6 @@ export default function DetailScreen({ route, navigation }) {
     );
   }
 
-  const now = today();
   const left = daysLeft(plant, now);
   const last = lastWatered(plant);
   const history = plant.history || [];
@@ -154,7 +155,7 @@ export default function DetailScreen({ route, navigation }) {
         >
           <Text style={s.btnSecondaryText}>Редактировать</Text>
         </Pressable>
-        <Pressable style={s.btnDanger} onPress={onDelete} accessibilityRole="button">
+        <Pressable style={[s.btnDanger, busy && s.disabled]} disabled={busy} onPress={onDelete} accessibilityRole="button">
           <Text style={s.btnDangerText}>Удалить</Text>
         </Pressable>
       </View>

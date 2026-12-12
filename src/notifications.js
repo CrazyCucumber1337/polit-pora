@@ -1,4 +1,5 @@
 import * as Notifications from 'expo-notifications';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import { daysLeft, today } from './plants';
 
@@ -10,18 +11,39 @@ Notifications.setNotificationHandler({
   }),
 });
 
-export async function ensurePermissions() {
-  if (Platform.OS === 'web') return false;
-  const { status: existing } = await Notifications.getPermissionsAsync();
-  if (existing === 'granted') return true;
+const REQUESTED_KEY = 'notifications:permission-requested';
+let initialPermission;
+let reminderUpdates = Promise.resolve();
+
+async function requestInitialPermission() {
+  const { granted, canAskAgain } = await Notifications.getPermissionsAsync();
+  if (granted || !canAskAgain || (await AsyncStorage.getItem(REQUESTED_KEY))) {
+    return false;
+  }
+  await AsyncStorage.setItem(REQUESTED_KEY, '1');
   const { status } = await Notifications.requestPermissionsAsync();
   return status === 'granted';
 }
 
+export function requestNotificationPermissionOnce() {
+  if (Platform.OS === 'web') return Promise.resolve(false);
+  initialPermission ??= requestInitialPermission();
+  return initialPermission;
+}
+
+function queueReminderUpdate(update) {
+  const result = reminderUpdates.then(update);
+  reminderUpdates = result.catch(() => {});
+  return result;
+}
+
 export async function rescheduleAll(plants) {
   if (Platform.OS === 'web') return;
+  return queueReminderUpdate(() => updateReminders(plants));
+}
 
-  const granted = await ensurePermissions();
+async function updateReminders(plants) {
+  const { granted } = await Notifications.getPermissionsAsync();
   if (!granted) return;
 
   const scheduled = await Notifications.getAllScheduledNotificationsAsync();
@@ -69,9 +91,7 @@ export async function rescheduleAll(plants) {
 
 export async function cancelForPlant(id) {
   if (Platform.OS === 'web') return;
-  try {
-    await Notifications.cancelScheduledNotificationAsync(`plant-${id}`);
-  } catch {
-    // ignore
-  }
+  await queueReminderUpdate(() =>
+    Notifications.cancelScheduledNotificationAsync(`plant-${id}`)
+  ).catch(() => {});
 }
