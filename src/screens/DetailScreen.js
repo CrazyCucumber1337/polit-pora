@@ -1,3 +1,5 @@
+import Background from '../ui/Background';
+import RainAnimation from '../ui/RainAnimation';
 import { useCallback, useState } from 'react';
 import {
   Alert,
@@ -25,6 +27,7 @@ export default function DetailScreen({ route, navigation }) {
   const [plants, setPlants] = useState([]);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [rainTrigger, setRainTrigger] = useState(0);
 
   const reload = useCallback(async () => {
     try {
@@ -65,7 +68,7 @@ export default function DetailScreen({ route, navigation }) {
 
   async function onWater() {
     const next = water(plants, id, today());
-    await persist(next);
+    if (await persist(next)) setRainTrigger(prev => prev + 1);
   }
 
   function onDelete() {
@@ -102,6 +105,7 @@ export default function DetailScreen({ route, navigation }) {
   if (!plant) {
     return (
       <View style={s.screen}>
+        <Background />
         <Text style={s.label}>Загрузка…</Text>
       </View>
     );
@@ -114,6 +118,7 @@ export default function DetailScreen({ route, navigation }) {
 
   return (
     <View style={s.screen}>
+      <Background />
       <View style={s.header}>
         <Text style={s.name}>{plant.name}</Text>
         <Text style={left <= 0 ? s.due : s.status}>{statusText(left)}</Text>
@@ -169,38 +174,39 @@ export default function DetailScreen({ route, navigation }) {
           )}
         />
       )}
+      <RainAnimation trigger={rainTrigger} />
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#EDF3EE', padding: 16 },
-  header: { marginBottom: 16 },
-  name: { fontSize: 28, fontWeight: '800', color: '#17452F' },
-  status: { fontSize: 16, color: '#4D6256', marginTop: 4 },
-  due: { fontSize: 16, color: '#8A4B00', fontWeight: '700', marginTop: 4 },
-  meta: { fontSize: 13, color: '#7A8F80', marginTop: 6 },
+  screen: { flex: 1, backgroundColor: '#FFF9F8', padding: 16 },
+  header: { marginBottom: 20, padding: 20, borderRadius: 24, backgroundColor: 'rgba(255,255,255,0.85)' },
+  name: { fontSize: 28, fontWeight: '800', color: '#191919' },
+  status: { fontSize: 16, color: '#62575E', marginTop: 4 },
+  due: { fontSize: 16, color: '#9A462D', fontWeight: '700', marginTop: 4 },
+  meta: { fontSize: 13, color: '#76696F', marginTop: 6 },
   error: { color: '#A32620', marginBottom: 8 },
   actions: { gap: 10, marginBottom: 24 },
   btnPrimary: {
-    backgroundColor: '#1565A8',
-    borderRadius: 10,
+    backgroundColor: '#191919',
+    borderRadius: 28,
     paddingVertical: 14,
     alignItems: 'center',
   },
   btnPrimaryText: { color: '#fff', fontWeight: '700', fontSize: 16 },
   btnSecondary: {
-    backgroundColor: '#fff',
-    borderRadius: 10,
+    backgroundColor: 'rgba(255,255,255,0.82)',
+    borderRadius: 28,
     paddingVertical: 14,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#17452F',
+    borderColor: '#191919',
   },
-  btnSecondaryText: { color: '#17452F', fontWeight: '700', fontSize: 16 },
+  btnSecondaryText: { color: '#191919', fontWeight: '700', fontSize: 16 },
   btnDanger: {
-    backgroundColor: '#fff',
-    borderRadius: 10,
+    backgroundColor: 'rgba(255,255,255,0.82)',
+    borderRadius: 28,
     paddingVertical: 14,
     alignItems: 'center',
     borderWidth: 1,
@@ -208,24 +214,28 @@ const s = StyleSheet.create({
   },
   btnDangerText: { color: '#A32620', fontWeight: '700', fontSize: 16 },
   disabled: { opacity: 0.5 },
-  section: { fontSize: 18, fontWeight: '700', color: '#17452F', marginBottom: 8 },
-  emptyHistory: { color: '#4D6256' },
+  section: { fontSize: 18, fontWeight: '700', color: '#191919', marginBottom: 8 },
+  emptyHistory: { color: '#62575E', padding: 16, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.8)' },
   historyRow: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderColor: '#C5D5C9',
+    paddingHorizontal: 16,
+    marginBottom: 6,
+    borderRadius: 16,
+    backgroundColor: 'rgba(255,255,255,0.82)',
+    borderWidth: 1,
+    borderColor: '#E9DCE0',
   },
-  historyDate: { fontSize: 16, color: '#17251D', flex: 1 },
+  historyDate: { fontSize: 16, color: '#191919', flex: 1 },
   badge: {
     fontSize: 12,
-    color: '#1565A8',
+    color: '#191919',
     fontWeight: '600',
-    backgroundColor: '#E3F2FD',
+    backgroundColor: '#FCE4EB',
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 8,
   },
-  label: { color: '#4D6256' },
+  label: { color: '#62575E' },
 });

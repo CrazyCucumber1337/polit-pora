@@ -1,3 +1,4 @@
+import Background from '../ui/Background';
 import { useCallback, useState } from 'react';
 import {
   FlatList,
@@ -17,12 +18,15 @@ import {
 import { loadPlants, savePlants } from '../storage';
 import { rescheduleAll } from '../notifications';
 
+import RainAnimation from '../ui/RainAnimation';
+
 export default function HomeScreen({ navigation }) {
   const [plants, setPlants] = useState([]);
   const [filter, setFilter] = useState('all');
   const [sort, setSort] = useState('urgency');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [rainTrigger, setRainTrigger] = useState(0);
 
   const reload = useCallback(async () => {
     try {
@@ -59,7 +63,7 @@ export default function HomeScreen({ navigation }) {
 
   async function onWater(id) {
     const next = water(plants, id, today());
-    await persist(next);
+    if (await persist(next)) setRainTrigger(prev => prev + 1);
   }
 
   const now = today();
@@ -67,6 +71,7 @@ export default function HomeScreen({ navigation }) {
 
   return (
     <View style={s.screen}>
+      <Background />
       <View style={s.toolbar}>
         <View style={s.chips}>
           <Chip label="Все" active={filter === 'all'} onPress={() => setFilter('all')} />
@@ -113,7 +118,10 @@ export default function HomeScreen({ navigation }) {
                 <Pressable
                   style={[s.water, busy && s.disabled]}
                   disabled={busy}
-                  onPress={() => onWater(item.id)}
+                  onPress={(event) => {
+                    event.stopPropagation();
+                    onWater(item.id);
+                  }}
                   accessibilityRole="button"
                   accessibilityLabel={`Полил ${item.name}`}
                 >
@@ -133,6 +141,7 @@ export default function HomeScreen({ navigation }) {
       >
         <Text style={s.fabText}>＋ Добавить</Text>
       </Pressable>
+      <RainAnimation trigger={rainTrigger} />
     </View>
   );
 }
@@ -151,40 +160,44 @@ function Chip({ label, active, onPress }) {
 }
 
 const s = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#EDF3EE' },
-  toolbar: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 4, gap: 8 },
+  screen: { flex: 1, backgroundColor: '#FFF9F8' },
+  toolbar: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 14, gap: 10 },
   chips: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
   chip: {
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderRadius: 16,
+    paddingVertical: 9,
+    paddingHorizontal: 16,
+    borderRadius: 24,
     backgroundColor: '#fff',
     borderWidth: 1,
-    borderColor: '#C5D5C9',
+    borderColor: '#E9DCE0',
   },
-  chipActive: { backgroundColor: '#17452F', borderColor: '#17452F' },
-  chipText: { color: '#4D6256', fontSize: 13, fontWeight: '600' },
+  chipActive: { backgroundColor: '#191919', borderColor: '#191919' },
+  chipText: { color: '#62575E', fontSize: 13, fontWeight: '600' },
   chipTextActive: { color: '#fff' },
   error: { color: '#A32620', marginHorizontal: 16, marginTop: 8 },
   emptyContainer: { flexGrow: 1, justifyContent: 'center' },
-  empty: { textAlign: 'center', color: '#4D6256', fontSize: 16 },
+  empty: { marginHorizontal: 24, padding: 24, borderRadius: 24, backgroundColor: 'rgba(255,255,255,0.75)', textAlign: 'center', color: '#62575E', fontSize: 16 },
   item: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingVertical: 14,
     paddingHorizontal: 16,
-    borderBottomWidth: 1,
-    borderColor: '#C5D5C9',
-    backgroundColor: '#EDF3EE',
+    marginHorizontal: 16,
+    marginBottom: 10,
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: '#E9DCE0',
+    backgroundColor: 'rgba(255,255,255,0.86)',
+    gap: 12,
   },
-  info: { flex: 1 },
-  name: { fontSize: 18, fontWeight: '600', color: '#17251D' },
-  label: { color: '#4D6256', fontSize: 14, marginTop: 2 },
-  due: { color: '#8A4B00', fontSize: 14, fontWeight: '700', marginTop: 2 },
-  meta: { color: '#7A8F80', fontSize: 12, marginTop: 2 },
+  info: { flex: 1, minWidth: 0 },
+  name: { fontSize: 19, fontWeight: '700', color: '#191919' },
+  label: { color: '#62575E', fontSize: 14, marginTop: 2 },
+  due: { color: '#9A462D', fontSize: 14, fontWeight: '700', marginTop: 2 },
+  meta: { color: '#76696F', fontSize: 12, marginTop: 2 },
   water: {
-    backgroundColor: '#1565A8',
-    borderRadius: 20,
+    backgroundColor: '#191919',
+    borderRadius: 24,
     paddingVertical: 10,
     paddingHorizontal: 16,
   },
@@ -192,9 +205,9 @@ const s = StyleSheet.create({
   disabled: { opacity: 0.5 },
   fab: {
     margin: 16,
-    backgroundColor: '#17452F',
-    borderRadius: 12,
-    paddingVertical: 14,
+    backgroundColor: '#191919',
+    borderRadius: 28,
+    paddingVertical: 16,
     alignItems: 'center',
   },
   fabText: { color: '#fff', fontWeight: '700', fontSize: 16 },

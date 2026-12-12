@@ -1,3 +1,4 @@
+import Background from '../ui/Background';
 import { useState } from 'react';
 import {
   Pressable,
@@ -49,59 +50,69 @@ export default function FormScreen({ route, navigation }) {
       style={s.screen}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <Text style={s.label}>Название</Text>
-      <TextInput
-        style={s.input}
-        value={name}
-        onChangeText={setName}
-        placeholder="Например, Фикус"
-        accessibilityLabel="Название растения"
-        maxLength={40}
-        autoFocus
-      />
+      <Background />
+      <View style={s.content}>
+        <Text style={s.label}>Название</Text>
+        <TextInput
+          style={s.input}
+          value={name}
+          onChangeText={setName}
+          placeholder="Например, Фикус"
+          placeholderTextColor="#887B82"
+          accessibilityLabel="Название растения"
+          maxLength={40}
+          autoFocus
+        />
 
-      <Text style={s.label}>Поливать раз в (дней)</Text>
-      <TextInput
-        style={s.input}
-        value={every}
-        onChangeText={setEvery}
-        keyboardType="number-pad"
-        accessibilityLabel="Интервал в днях"
-        maxLength={3}
-      />
+        <Text style={s.label}>Поливать раз в (дней)</Text>
+        <TextInput
+          style={s.input}
+          value={every}
+          onChangeText={setEvery}
+          keyboardType="number-pad"
+          accessibilityLabel="Интервал в днях"
+          maxLength={3}
+        />
 
-      {!!error && (
-        <Text style={s.error} accessibilityRole="alert">{error}</Text>
-      )}
+        {!!error && (
+          <Text style={s.error} accessibilityRole="alert">{error}</Text>
+        )}
 
-      <Pressable
-        style={[s.save, busy && s.disabled]}
-        onPress={onSave}
-        disabled={busy}
-        accessibilityRole="button"
-      >
-        <Text style={s.saveText}>
-          {editing ? 'Сохранить' : 'Добавить растение'}
-        </Text>
-      </Pressable>
+        <Pressable
+          style={[s.save, busy && s.disabled]}
+          onPress={onSave}
+          disabled={busy}
+          accessibilityRole="button"
+        >
+          <Text style={s.saveText}>
+            {editing ? 'Сохранить' : 'Добавить растение'}
+          </Text>
+        </Pressable>
+      </View>
     </KeyboardAvoidingView>
   );
 }
 
 const s = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#EDF3EE', padding: 20 },
-  label: { color: '#4D6256', fontSize: 14, marginBottom: 6, marginTop: 12 },
+  screen: { flex: 1, backgroundColor: '#FFF9F8', padding: 20 },
+  content: { flex: 1, position: 'relative', zIndex: 1 },
+  label: { color: '#62575E', fontSize: 14, fontWeight: '600', marginBottom: 8, marginTop: 16 },
   input: {
-    backgroundColor: '#fff',
-    color: '#17251D',
-    borderRadius: 8,
-    padding: 14,
+    position: 'relative',
+    minHeight: 54,
+    width: '100%',
+    backgroundColor: '#FFFFFF',
+    color: '#191919',
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: '#E9DCE0',
+    padding: 16,
     fontSize: 16,
   },
   error: { color: '#A32620', marginTop: 12 },
   save: {
-    backgroundColor: '#17452F',
-    borderRadius: 10,
+    backgroundColor: '#191919',
+    borderRadius: 28,
     paddingVertical: 15,
     alignItems: 'center',
     marginTop: 24,

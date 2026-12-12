@@ -7,8 +7,9 @@ import FormScreen from '../screens/FormScreen';
 const Stack = createNativeStackNavigator();
 
 const headerStyle = {
-  headerStyle: { backgroundColor: '#17452F' },
-  headerTintColor: '#fff',
+  headerStyle: { backgroundColor: '#FFF4F4' },
+  headerTintColor: '#191919',
+  headerShadowVisible: false,
   headerTitleStyle: { fontWeight: '700' },
 };
 
