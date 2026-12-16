@@ -1,1 +1,20 @@
-{"expo":{"name":"Полить пора","slug":"polit-pora","version":"1.0.0","orientation":"portrait"}}
+{
+  "expo": {
+    "name": "Полить пора",
+    "slug": "polit-pora",
+    "version": "2.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "plugins": [
+      "expo-notifications"
+    ],
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#17452F"
+      }
+    },
+    "ios": {
+      "supportsTablet": true
+    }
+  }
+}

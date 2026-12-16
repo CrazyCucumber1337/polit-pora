@@ -1,0 +1,231 @@
+import { useCallback, useState } from 'react';
+import {
+  Alert,
+  FlatList,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
+import {
+  daysLeft,
+  lastWatered,
+  removePlant,
+  statusText,
+  today,
+  water,
+} from '../plants';
+import { loadPlants, savePlants } from '../storage';
+import { cancelForPlant, rescheduleAll } from '../notifications';
+
+export default function DetailScreen({ route, navigation }) {
+  const { id } = route.params;
+  const [plant, setPlant] = useState(null);
+  const [plants, setPlants] = useState([]);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const reload = useCallback(async () => {
+    try {
+      const data = await loadPlants();
+      setPlants(data);
+      const found = data.find((p) => p.id === id);
+      setPlant(found || null);
+      setError('');
+      if (!found) navigation.goBack();
+    } catch {
+      setError('Не удалось прочитать данные.');
+    }
+  }, [id, navigation]);
+
+  useFocusEffect(
+    useCallback(() => {
+      reload();
+    }, [reload])
+  );
+
+  async function persist(next) {
+    setBusy(true);
+    try {
+      await savePlants(next);
+      setPlants(next);
+      const found = next.find((p) => p.id === id);
+      setPlant(found || null);
+      setError('');
+      rescheduleAll(next).catch(() => {});
+      return true;
+    } catch {
+      setError('Не удалось сохранить.');
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function onWater() {
+    const next = water(plants, id, today());
+    await persist(next);
+  }
+
+  function onDelete() {
+    const doDelete = async () => {
+      const next = removePlant(plants, id);
+      await persist(next);
+      await cancelForPlant(id);
+      navigation.goBack();
+    };
+
+    if (typeof window !== 'undefined' && typeof window.confirm === 'function') {
+      const ok = window.confirm(
+        `Удалить «${plant?.name}»? Растение будет удалено безвозвратно.`
+      );
+      if (ok) doDelete();
+      return;
+    }
+
+    // На iOS / Android — обычный Alert
+    Alert.alert(
+      'Удалить растение?',
+      `«${plant?.name}» будет удалено безвозвратно.`,
+      [
+        { text: 'Отмена', style: 'cancel' },
+        {
+          text: 'Удалить',
+          style: 'destructive',
+          onPress: doDelete,
+        },
+      ]
+    );
+  }
+
+  if (!plant) {
+    return (
+      <View style={s.screen}>
+        <Text style={s.label}>Загрузка…</Text>
+      </View>
+    );
+  }
+
+  const now = today();
+  const left = daysLeft(plant, now);
+  const last = lastWatered(plant);
+  const history = plant.history || [];
+
+  return (
+    <View style={s.screen}>
+      <View style={s.header}>
+        <Text style={s.name}>{plant.name}</Text>
+        <Text style={left <= 0 ? s.due : s.status}>{statusText(left)}</Text>
+        <Text style={s.meta}>
+          Интервал: каждые {plant.every} дн.
+          {last ? ` · последний полив: ${last}` : ' · ещё не поливали'}
+        </Text>
+      </View>
+
+      {!!error && (
+        <Text style={s.error} accessibilityRole="alert">{error}</Text>
+      )}
+
+      <View style={s.actions}>
+        <Pressable
+          style={[s.btnPrimary, busy && s.disabled]}
+          disabled={busy}
+          onPress={onWater}
+          accessibilityRole="button"
+        >
+          <Text style={s.btnPrimaryText}>Полил</Text>
+        </Pressable>
+        <Pressable
+          style={s.btnSecondary}
+          onPress={() =>
+            navigation.navigate('Form', {
+              id: plant.id,
+              name: plant.name,
+              every: String(plant.every),
+            })
+          }
+          accessibilityRole="button"
+        >
+          <Text style={s.btnSecondaryText}>Редактировать</Text>
+        </Pressable>
+        <Pressable style={s.btnDanger} onPress={onDelete} accessibilityRole="button">
+          <Text style={s.btnDangerText}>Удалить</Text>
+        </Pressable>
+      </View>
+
+      <Text style={s.section}>История поливов</Text>
+      {history.length === 0 ? (
+        <Text style={s.emptyHistory}>Пока нет отметок.</Text>
+      ) : (
+        <FlatList
+          data={history}
+          keyExtractor={(d, i) => `${d}-${i}`}
+          renderItem={({ item, index }) => (
+            <View style={s.historyRow}>
+              <Text style={s.historyDate}>{item}</Text>
+              {index === 0 && <Text style={s.badge}>последний</Text>}
+            </View>
+          )}
+        />
+      )}
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: '#EDF3EE', padding: 16 },
+  header: { marginBottom: 16 },
+  name: { fontSize: 28, fontWeight: '800', color: '#17452F' },
+  status: { fontSize: 16, color: '#4D6256', marginTop: 4 },
+  due: { fontSize: 16, color: '#8A4B00', fontWeight: '700', marginTop: 4 },
+  meta: { fontSize: 13, color: '#7A8F80', marginTop: 6 },
+  error: { color: '#A32620', marginBottom: 8 },
+  actions: { gap: 10, marginBottom: 24 },
+  btnPrimary: {
+    backgroundColor: '#1565A8',
+    borderRadius: 10,
+    paddingVertical: 14,
+    alignItems: 'center',
+  },
+  btnPrimaryText: { color: '#fff', fontWeight: '700', fontSize: 16 },
+  btnSecondary: {
+    backgroundColor: '#fff',
+    borderRadius: 10,
+    paddingVertical: 14,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#17452F',
+  },
+  btnSecondaryText: { color: '#17452F', fontWeight: '700', fontSize: 16 },
+  btnDanger: {
+    backgroundColor: '#fff',
+    borderRadius: 10,
+    paddingVertical: 14,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#A32620',
+  },
+  btnDangerText: { color: '#A32620', fontWeight: '700', fontSize: 16 },
+  disabled: { opacity: 0.5 },
+  section: { fontSize: 18, fontWeight: '700', color: '#17452F', marginBottom: 8 },
+  emptyHistory: { color: '#4D6256' },
+  historyRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderColor: '#C5D5C9',
+  },
+  historyDate: { fontSize: 16, color: '#17251D', flex: 1 },
+  badge: {
+    fontSize: 12,
+    color: '#1565A8',
+    fontWeight: '600',
+    backgroundColor: '#E3F2FD',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 8,
+  },
+  label: { color: '#4D6256' },
+});
